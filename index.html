@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Secure Payment Gateway</title>
+    <!-- Google Fonts & Font Awesome Icons -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.1.1/css/all.min.css">
+
+    <style>
+        /* =========================================================
+           MODERN STYLING V2
+           ========================================================= */
+        :root {
+            --neon-green: #00ff87;
+            --background-dark: #0d0d0d;
+            --card-background: rgba(30, 30, 30, 0.6);
+            --font-color: #e0e0e0;
+            --green-gradient: linear-gradient(45deg, #00ff87, #00b35f);
+            --shadow-color: rgba(0, 255, 135, 0.3);
+            --red-color: #ff3b30;
+            --green-color: #34c759;
+            --orange-color: #ff9500;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            background-color: var(--background-dark);
+            color: var(--font-color);
+            background-image: radial-gradient(circle at 1px 1px, rgba(0, 255, 135, 0.1) 1px, transparent 0);
+            background-size: 25px 25px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            overflow: hidden;
+            padding: 1rem;
+        }
+
+        .container { width: 100%; max-width: 420px; }
+
+        .payment-card {
+            background: var(--card-background);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border-radius: 25px;
+            border: 1px solid rgba(0, 255, 135, 0.2);
+            padding: 75px 35px 35px 35px;
+            text-align: center;
+            position: relative;
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+            opacity: 0;
+            animation: card-load 1s ease-out forwards, glow 4s infinite alternate;
+            transition: transform 0.3s ease;
+        }
+        
+        @keyframes card-load { from { transform: scale(0.9); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+        @keyframes glow { from { box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37), 0 0 20px var(--shadow-color); } to { box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37), 0 0 40px var(--shadow-color); } }
+
+        .qr-code {
+            position: absolute;
+            top: -60px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 120px;
+            height: 120px;
+            border-radius: 20px;
+            box-shadow: 0 0 30px var(--shadow-color);
+            border: 3px solid var(--neon-green);
+            background: white;
+            padding: 5px;
+            cursor: pointer;
+            transition: transform 0.3s ease;
+        }
+        .qr-code:hover { transform: translateX(-50%) scale(1.05); }
+
+        /* Adjusted Margins */
+        .qr-zoom-text {
+            font-size: 0.8rem;
+            color: var(--font-color);
+            opacity: 0.6;
+            margin-top: 68px; /* Positions it just below the QR */
+            margin-bottom: 15px; /* Space before the title */
+        }
+
+        .card-title {
+            font-weight: 600;
+            font-size: 1.5rem;
+            margin-bottom: 25px; /* Space after the title */
+            color: #fff;
+            text-shadow: 0 0 10px var(--shadow-color);
+        }
+        /* End of Adjusted Margins */
+
+        .input-group { margin-bottom: 20px; position: relative; }
+        .input-group i { position: absolute; left: 15px; top: 50%; transform: translateY(-50%); color: var(--neon-green); opacity: 0.7; }
+
+        .input-field {
+            width: 100%;
+            padding: 15px 15px 15px 45px;
+            background: rgba(0, 0, 0, 0.4);
+            border: 1px solid rgba(0, 255, 135, 0.3);
+            border-radius: 12px;
+            color: var(--font-color);
+            font-size: 1rem;
+            font-family: 'Poppins', sans-serif;
+            outline: none;
+            transition: all 0.3s ease;
+        }
+        .input-field::placeholder { color: rgba(255, 255, 255, 0.5); }
+        .input-field:focus { border-color: var(--neon-green); box-shadow: 0 0 15px var(--shadow-color); }
+
+        .deposit-btn {
+            width: 100%;
+            padding: 15px;
+            background-image: var(--green-gradient);
+            border: none;
+            border-radius: 12px;
+            color: #0d0d0d;
+            font-size: 1.2rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        .deposit-btn:hover { box-shadow: 0 0 25px var(--shadow-color); transform: translateY(-3px); }
+        .deposit-btn:active { transform: translateY(0); }
+        
+        .support-link { margin-top: 20px; font-size: 0.9rem; }
+        .support-link a { color: var(--neon-green); text-decoration: none; font-weight: 600; transition: all 0.3s ease; }
+        .support-link a:hover { text-shadow: 0 0 10px var(--shadow-color); }
+
+        /* POPUP STYLES */
+        .popup { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0, 0, 0, 0.8); display: flex; justify-content: center; align-items: center; opacity: 0; visibility: hidden; transition: opacity 0.3s, visibility 0.3s; z-index: 1000; backdrop-filter: blur(5px); }
+        .popup.show { opacity: 1; visibility: visible; }
+        .popup-content { background: #1e1e1e; padding: 30px 40px; border-radius: 15px; text-align: center; border: 1px solid var(--neon-green); box-shadow: 0 0 30px var(--shadow-color); transform: scale(0.8); transition: transform 0.3s; }
+        .popup.show .popup-content { transform: scale(1); }
+        
+        .popup-content h3 { color: var(--neon-green); margin-bottom: 15px; }
+        .popup-content p { margin-bottom: 25px; line-height: 1.6; }
+        .popup-actions { display: flex; gap: 15px; justify-content: center; }
+        .popup-btn { padding: 10px 25px; border: none; border-radius: 8px; cursor: pointer; font-weight: 600; transition: all 0.3s ease; font-family: 'Poppins', sans-serif; }
+        .popup-btn.confirm { background-image: var(--green-gradient); color: #0d0d0d; }
+        .popup-btn.confirm:hover { box-shadow: 0 0 15px var(--shadow-color); }
+        .popup-btn.back { background: rgba(255,255,255,0.1); color: var(--font-color); border: 1px solid rgba(255,255,255,0.2); }
+        .popup-btn.back:hover { background: rgba(255,255,255,0.2); }
+
+        #success-popup .popup-content { font-size: 1.2rem; }
+        .prompt-popup .popup-content { font-size: 1rem; max-width: 400px; }
+        
+        /* QR ZOOM POPUP */
+        #qr-popup .popup-content { background: none; border: none; box-shadow: none; display: flex; flex-direction: column; align-items: center; }
+        #zoomed-qr { max-width: 90vw; max-height: 70vh; border-radius: 20px; border: 3px solid var(--neon-green); }
+        #close-qr-btn { margin-top: 25px; }
+
+        /* TOP BUTTONS (ADMIN & HISTORY) */
+        .top-btn { position: fixed; top: 20px; background: var(--card-background); color: var(--neon-green); border: 1px solid var(--neon-green); width: 45px; height: 45px; border-radius: 50%; cursor: pointer; z-index: 100; display: flex; justify-content: center; align-items: center; transition: all 0.3s ease; }
+        .top-btn:hover { box-shadow: 0 0 15px var(--shadow-color); transform: scale(1.1); }
+        #admin-btn { left: 20px; }
+        #history-btn { right: 20px; }
+        
+        /* PANELS (ADMIN & HISTORY) */
+        .panel { position: fixed; top: 0; width: 100%; max-width: 450px; height: 100%; background: rgba(13, 13, 13, 0.95); backdrop-filter: blur(10px); padding: 20px; overflow-y: auto; z-index: 999; transition: transform 0.5s cubic-bezier(0.23, 1, 0.32, 1); }
+        .panel-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+        .panel-header h2 { color: var(--neon-green); font-weight: 600; }
+        .close-panel-btn { background: none; border: 1px solid var(--red-color); color: var(--red-color); font-size: 1rem; width: 35px; height: 35px; border-radius: 50%; cursor: pointer; transition: all 0.3s; }
+        .close-panel-btn:hover { background: var(--red-color); color: #fff; box-shadow: 0 0 15px var(--red-color); }
+        
+        #admin-panel { left: 0; transform: translateX(-100%); }
+        #admin-panel.show { transform: translateX(0); }
+        #history-panel { right: 0; transform: translateX(100%); }
+        #history-panel.show { transform: translateX(0); }
+
+        .admin-sections-container { display: grid; grid-template-columns: 1fr; gap: 20px; }
+        .admin-section { background: var(--card-background); border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 15px; padding: 15px; }
+        .admin-section h3 { text-align: center; margin-bottom: 15px; font-weight: 400; letter-spacing: 1px; }
+        .admin-section h3.pending { color: var(--orange-color); }
+        .admin-section h3.approved { color: var(--green-color); }
+        .admin-section h3.rejected { color: var(--red-color); }
+        
+        .request-list { list-style: none; height: calc(100vh - 150px); overflow-y: auto; padding-right: 5px; }
+        .request-list::-webkit-scrollbar { width: 5px; }
+        .request-list::-webkit-scrollbar-track { background: transparent; }
+        .request-list::-webkit-scrollbar-thumb { background: var(--neon-green); border-radius: 5px; }
+
+        .request-item { background: rgba(0,0,0,0.3); border-radius: 10px; padding: 15px; margin-bottom: 10px; font-size: 0.9rem; }
+        .request-item p { word-break: break-all; line-height: 1.6; }
+        .request-item p strong { color: var(--neon-green); display: inline-block; width: 80px; }
+        .request-actions { margin-top: 10px; display: flex; gap: 10px; justify-content: flex-end; }
+        .action-btn { background: none; border: 1px solid; width: 30px; height: 30px; border-radius: 50%; cursor: pointer; transition: all 0.2s; }
+        .action-btn.approve { color: var(--green-color); border-color: var(--green-color); }
+        .action-btn.approve:hover { background: var(--green-color); color: #fff; box-shadow: 0 0 10px var(--green-color); }
+        .action-btn.reject { color: var(--red-color); border-color: var(--red-color); }
+        .action-btn.reject:hover { background: var(--red-color); color: #fff; box-shadow: 0 0 10px var(--red-color); }
+        
+        /* HISTORY PANEL LIST */
+        #history-list { list-style: none; padding: 0; }
+        .history-item { display: flex; justify-content: space-between; align-items: center; background: rgba(0,0,0,0.3); border-radius: 10px; padding: 15px; margin-bottom: 10px; font-size: 1rem; }
+        .history-item .amount { font-weight: 600; }
+        .history-item .status { font-weight: 600; padding: 5px 10px; border-radius: 7px; font-size: 0.9rem; }
+        .history-item .status.approved { color: var(--green-color); background-color: rgba(52, 199, 89, 0.1); }
+        .history-item .status.rejected { color: var(--red-color); background-color: rgba(255, 59, 48, 0.1); }
+        .history-item .status.pending { color: var(--orange-color); background-color: rgba(255, 149, 0, 0.1); }
+        #no-history { text-align: center; margin-top: 30px; opacity: 0.7; }
+        
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <div class="payment-card">
+            <img src="https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEg3pRwTk3jYWoL1VsUD5eNo4Iwt6b4f2J4Zm0Oq2hwxYyCuA38lEAJIhccxUTI0Sb1kjjSayeQR1nE22v1wFHWVsmgCtEQ2zJfBZRCMbsKqwGynxdtcrO5qUGlXCcUzKfN1zpBexSFgLg2D1rnZtw86JkLVXWe7sWrItx7qZfFHHZxK6vfBYpNqWwt1HDD9/s465/Screenshot_2026_0128_084020%20(1).jpg" alt="QR Code" class="qr-code" id="qr-code-img">
+            <p class="qr-zoom-text">Tap for Zoom</p>
+            <h2 class="card-title">Make a Deposit</h2>
+            <form id="payment-form">
+                <div class="input-group"><i class="fa-solid fa-indian-rupee-sign"></i><input type="number" id="amount" class="input-field" placeholder="Amount" required></div>
+                <div class="input-group"><i class="fa-solid fa-hashtag"></i><input type="text" id="utr-number" class="input-field" placeholder="UTR / Reference No." required maxlength="12" pattern="\d{12}"></div>
+                <div class="input-group"><i class="fa-solid fa-at"></i><input type="email" id="email" class="input-field" placeholder="Gmail Address" required></div>
+                <button type="submit" class="deposit-btn">Deposit</button>
+            </form>
+            <div class="support-link">
+                <p>Need Help? <a href="https://t.me/CLEAN_HI_TECH_TG_OFFICIAL" target="_blank">Contact Support <i class="fa-solid fa-paper-plane"></i></a></p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Popups -->
+    <div class="popup" id="success-popup"><div class="popup-content"><p>✔️ Your request has been sent!</p></div></div>
+
+    <div class="popup prompt-popup" id="confirmation-popup">
+        <div class="popup-content">
+            <h3>IMPORTANT NOTE</h3>
+            <p>Make sure you entered the same email you have already used in the FF ADDA CHT BOT ✅</p>
+            <div class="popup-actions">
+                <button class="popup-btn back" id="back-btn">Back</button>
+                <button class="popup-btn confirm" id="confirm-deposit-btn">Confirm</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="popup" id="qr-popup">
+        <div class="popup-content">
+            <img src="https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEg3pRwTk3jYWoL1VsUD5eNo4Iwt6b4f2J4Zm0Oq2hwxYyCuA38lEAJIhccxUTI0Sb1kjjSayeQR1nE22v1wFHWVsmgCtEQ2zJfBZRCMbsKqwGynxdtcrO5qUGlXCcUzKfN1zpBexSFgLg2D1rnZtw86JkLVXWe7sWrItx7qZfFHHZxK6vfBYpNqWwt1HDD9/s465/Screenshot_2026_0128_084020%20(1).jpg" alt="Zoomed QR Code" id="zoomed-qr">
+            <button class="popup-btn back" id="close-qr-btn">Back</button>
+        </div>
+    </div>
+
+    <div class="popup prompt-popup" id="history-prompt-popup">
+        <div class="popup-content">
+            <h3>History 🕛</h3>
+            <p>Please enter your Gmail address to see your history.</p>
+            <div class="input-group"><i class="fa-solid fa-at"></i><input type="email" id="history-email-input" class="input-field" placeholder="Gmail Address" required></div>
+            <div class="popup-actions">
+                 <button class="popup-btn back" id="close-history-prompt-btn">Close</button>
+                <button class="popup-btn confirm" id="check-history-btn">Check</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="popup prompt-popup" id="admin-prompt-popup">
+        <div class="popup-content">
+            <h3>ADMIN 👑</h3>
+            <p>Please enter the admin password to continue.</p>
+            <div class="input-group"><i class="fa-solid fa-key"></i><input type="password" id="admin-password-input" class="input-field" placeholder="Password" required></div>
+            <div class="popup-actions">
+                 <button class="popup-btn back" id="close-admin-prompt-btn">Close</button>
+                <button class="popup-btn confirm" id="login-btn">Login</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Admin & History Buttons -->
+    <div class="top-btn" id="admin-btn" title="Admin Panel"><i class="fa-solid fa-user-shield"></i></div>
+    <div class="top-btn" id="history-btn" title="Check History"><i class="fa-solid fa-history"></i></div>
+
+    <!-- Admin Panel -->
+    <div class="panel" id="admin-panel">
+        <div class="panel-header">
+            <h2>Admin Dashboard</h2>
+            <button class="close-panel-btn" id="close-admin-btn" title="Close"><i class="fa-solid fa-times"></i></button>
+        </div>
+        <div class="admin-sections-container">
+             <div class="admin-section">
+                <h3 class="pending">Pending Requests</h3>
+                <ul class="request-list" id="pending-list"></ul>
+            </div>
+            <div class="admin-section">
+                <h3 class="approved">Approved Requests</h3>
+                <ul class="request-list" id="approved-list"></ul>
+            </div>
+            <div class="admin-section">
+                <h3 class="rejected">Rejected Requests</h3>
+                <ul class="request-list" id="rejected-list"></ul>
+            </div>
+        </div>
+    </div>
+    
+    <!-- History Panel -->
+    <div class="panel" id="history-panel">
+        <div class="panel-header">
+            <h2>Your History</h2>
+            <button class="close-panel-btn" id="close-history-btn" title="Close"><i class="fa-solid fa-times"></i></button>
+        </div>
+        <ul id="history-list"></ul>
+        <p id="no-history" style="display: none;">No history found for this email.</p>
+    </div>
+
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
+
+    <script>
+        const firebaseConfig = {
+            apiKey: "AIzaSyD_oR5VjMORslTnuwfxIwoiBd_lzn4tAyo",
+            authDomain: "ff-add.firebaseapp.com",
+            databaseURL: "https://ff-add-default-rtdb.firebaseio.com",
+            projectId: "ff-add",
+            storageBucket: "ff-add.firebasestorage.app",
+            messagingSenderId: "245431972071",
+            appId: "1:245431972071:web:38c40210756d537276b242",
+            measurementId: "G-EFZNLBK9PD"
+        };
+
+        firebase.initializeApp(firebaseConfig);
+        const database = firebase.database();
+
+        // Form Elements
+        const paymentForm = document.getElementById('payment-form');
+        const amountInput = document.getElementById('amount');
+        const utrNumberInput = document.getElementById('utr-number');
+        const emailInput = document.getElementById('email');
+
+        // Popups
+        const successPopup = document.getElementById('success-popup');
+        const confirmationPopup = document.getElementById('confirmation-popup');
+        const confirmDepositBtn = document.getElementById('confirm-deposit-btn');
+        const backBtn = document.getElementById('back-btn');
+        const qrPopup = document.getElementById('qr-popup');
+        const closeQrBtn = document.getElementById('close-qr-btn');
+        const qrCodeImg = document.getElementById('qr-code-img');
+
+        // Admin Elements
+        const adminBtn = document.getElementById('admin-btn');
+        const adminPanel = document.getElementById('admin-panel');
+        const closeAdminBtn = document.getElementById('close-admin-btn');
+        const adminPromptPopup = document.getElementById('admin-prompt-popup');
+        const adminPasswordInput = document.getElementById('admin-password-input');
+        const loginBtn = document.getElementById('login-btn');
+        const closeAdminPromptBtn = document.getElementById('close-admin-prompt-btn');
+        const pendingList = document.getElementById('pending-list');
+        const approvedList = document.getElementById('approved-list');
+        const rejectedList = document.getElementById('rejected-list');
+        
+        // History Elements
+        const historyBtn = document.getElementById('history-btn');
+        const historyPanel = document.getElementById('history-panel');
+        const closeHistoryBtn = document.getElementById('close-history-btn');
+        const historyList = document.getElementById('history-list');
+        const noHistoryMsg = document.getElementById('no-history');
+        const historyPromptPopup = document.getElementById('history-prompt-popup');
+        const historyEmailInput = document.getElementById('history-email-input');
+        const checkHistoryBtn = document.getElementById('check-history-btn');
+        const closeHistoryPromptBtn = document.getElementById('close-history-prompt-btn');
+
+        // --- DEPOSIT FORM LOGIC ---
+        paymentForm.addEventListener('submit', function(e) {
+            e.preventDefault();
+            const amount = amountInput.value.trim();
+            const utrNumber = utrNumberInput.value.trim();
+            const email = emailInput.value.trim();
+
+            if (amount <= 0) { alert('Please enter a valid amount.'); return; }
+            if (utrNumber.length !== 12 || !/^\d+$/.test(utrNumber)) { alert('Please enter a valid 12-digit UTR/Reference number.'); return; }
+            if (!email.toLowerCase().endsWith('@gmail.com')) { alert('Please enter a valid Gmail address.'); return; }
+            
+            confirmationPopup.classList.add('show');
+        });
+        
+        backBtn.addEventListener('click', () => confirmationPopup.classList.remove('show'));
+        
+        confirmDepositBtn.addEventListener('click', () => {
+            const amount = amountInput.value.trim();
+            const utrNumber = utrNumberInput.value.trim();
+            const email = emailInput.value.trim();
+            savePaymentRequest(amount, utrNumber, email);
+            confirmationPopup.classList.remove('show');
+        });
+
+        function savePaymentRequest(amount, number, email) {
+            const auto_id = database.ref().child('payment').push().key;
+            database.ref('payment/' + auto_id).set({
+                amount: parseFloat(amount),
+                number: number,
+                email: email,
+                status: 'pending',
+                created_at: firebase.database.ServerValue.TIMESTAMP
+            }).then(() => {
+                successPopup.classList.add('show');
+                setTimeout(() => successPopup.classList.remove('show'), 3000);
+                paymentForm.reset();
+            }).catch((error) => {
+                console.error("Firebase write failed: ", error);
+                alert("An error occurred. Please try again.");
+            });
+        }
+        
+        // --- QR CODE ZOOM LOGIC ---
+        qrCodeImg.addEventListener('click', () => qrPopup.classList.add('show'));
+        closeQrBtn.addEventListener('click', () => qrPopup.classList.remove('show'));
+
+
+        // --- ADMIN PANEL LOGIC ---
+        // !!! SECURITY WARNING !!!
+        // Storing a password in client-side JavaScript is NOT secure.
+        // It's recommended to use a server-side check (e.g., Firebase Cloud Function) for a live application.
+        const ADMIN_PASSWORD = "Kuldeep9084"; 
+        
+        adminBtn.addEventListener('click', () => adminPromptPopup.classList.add('show'));
+        
+        closeAdminPromptBtn.addEventListener('click', () => {
+            adminPromptPopup.classList.remove('show');
+            adminPasswordInput.value = '';
+        });
+
+        loginBtn.addEventListener('click', () => {
+            const password = adminPasswordInput.value;
+            if (password === ADMIN_PASSWORD) {
+                adminPromptPopup.classList.remove('show');
+                adminPasswordInput.value = '';
+                adminPanel.classList.add('show');
+                fetchPaymentRequests();
+            } else {
+                alert("Incorrect password.");
+                adminPasswordInput.value = '';
+            }
+        });
+
+        closeAdminBtn.addEventListener('click', () => adminPanel.classList.remove('show'));
+
+        function updatePaymentStatus(paymentId, newStatus) {
+            database.ref('payment/' + paymentId).update({ status: newStatus });
+        }
+
+        function fetchPaymentRequests() {
+            const paymentsRef = database.ref('payment').orderByChild('created_at');
+            paymentsRef.on('value', (snapshot) => {
+                pendingList.innerHTML = ''; approvedList.innerHTML = ''; rejectedList.innerHTML = '';
+                snapshot.forEach((childSnapshot) => {
+                    const paymentId = childSnapshot.key;
+                    const request = childSnapshot.val();
+                    const requestItem = document.createElement('li');
+                    requestItem.classList.add('request-item');
+                    const readableTime = new Date(request.created_at).toLocaleString();
+                    
+                    let itemHTML = `<p><strong>Time:</strong> ${readableTime}</p><p><strong>Amount:</strong> ${request.amount}</p><p><strong>UTR:</strong> ${request.number}</p><p><strong>Email:</strong> ${request.email}</p>`;
+
+                    if (request.status === 'pending') {
+                        itemHTML += `<div class="request-actions"><button class="action-btn approve" data-id="${paymentId}" title="Approve"><i class="fa-solid fa-check"></i></button><button class="action-btn reject" data-id="${paymentId}" title="Reject"><i class="fa-solid fa-times"></i></button></div>`;
+                        requestItem.innerHTML = itemHTML;
+                        pendingList.prepend(requestItem);
+                    } else if (request.status === 'approved') {
+                        requestItem.innerHTML = itemHTML;
+                        approvedList.prepend(requestItem);
+                    } else if (request.status === 'rejected') {
+                        requestItem.innerHTML = itemHTML;
+                        rejectedList.prepend(requestItem);
+                    }
+                });
+
+                document.querySelectorAll('.action-btn.approve').forEach(button => { button.onclick = () => updatePaymentStatus(button.dataset.id, 'approved'); });
+                document.querySelectorAll('.action-btn.reject').forEach(button => { button.onclick = () => updatePaymentStatus(button.dataset.id, 'rejected'); });
+            });
+        }
+        
+        // --- HISTORY PANEL LOGIC ---
+        historyBtn.addEventListener('click', () => historyPromptPopup.classList.add('show'));
+        
+        closeHistoryPromptBtn.addEventListener('click', () => historyPromptPopup.classList.remove('show'));
+
+        checkHistoryBtn.addEventListener('click', () => {
+            const userEmail = historyEmailInput.value.trim();
+            if(userEmail && userEmail.toLowerCase().endsWith('@gmail.com')) {
+                fetchUserHistory(userEmail.toLowerCase());
+                historyEmailInput.value = ''; 
+                historyPromptPopup.classList.remove('show');
+            } else {
+                alert("Please enter a valid Gmail address.");
+            }
+        });
+
+        closeHistoryBtn.addEventListener('click', () => historyPanel.classList.remove('show'));
+
+        function fetchUserHistory(email) {
+            const userPaymentsRef = database.ref('payment').orderByChild('email').equalTo(email);
+            userPaymentsRef.once('value', (snapshot) => {
+                historyList.innerHTML = '';
+                if (snapshot.exists()) {
+                    noHistoryMsg.style.display = 'none';
+                    let requests = [];
+                    snapshot.forEach((childSnapshot) => { requests.push(childSnapshot.val()); });
+                    requests.sort((a, b) => b.created_at - a.created_at);
+
+                    requests.forEach((request) => {
+                        const historyItem = document.createElement('li');
+                        historyItem.classList.add('history-item');
+                        let statusText = request.status === 'approved' ? 'Approved' : (request.status === 'rejected' ? 'Decline (refunded)' : 'Pending');
+                        historyItem.innerHTML = `<span class="amount">+${request.amount}</span><span class="status ${request.status}">${statusText}</span>`;
+                        historyList.appendChild(historyItem);
+                    });
+                } else {
+                    noHistoryMsg.style.display = 'block';
+                }
+                historyPanel.classList.add('show');
+            });
+        }
+    </script>
+</body>
+</html>
